@@ -4,7 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/basic/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/basic/card';
 import { Badge } from '@/components/basic/badge';
-import { ArrowLeft, Edit, User, Calendar, FileText } from 'lucide-react';
+import { ArrowLeft, Edit, User, Calendar, FileText, History } from 'lucide-react';
 import { format } from 'date-fns';
 import { useNoteData } from './hooks/useNoteData';
 import { IntakeFormData } from './types/IntakeFormData';
@@ -91,19 +91,26 @@ const IntakeAssessmentView = () => {
             </Button>
             <Button 
               variant="outline"
-              onClick={() => navigate(`/client/${note.clientId}`)}
+              onClick={() => navigate(`/clients/${note.clientId}`)}
             >
               <User className="w-4 h-4 mr-2" />
               View Client Chart
             </Button>
             {note.status === 'draft' && (
               <Button 
-                onClick={() => navigate(`/notes/note/${noteId}/edit`)}
+                onClick={() => navigate(`/notes/intake/${noteId}/edit`)}
               >
                 <Edit className="w-4 h-4 mr-2" />
-                Edit Assessment
+                Edit Note
               </Button>
             )}
+            <Button 
+              variant="outline"
+              onClick={() => navigate(`/notes/${noteId}/history`)}
+            >
+              <History className="w-4 h-4 mr-2" />
+              View History
+            </Button>
           </div>
         }
       />
