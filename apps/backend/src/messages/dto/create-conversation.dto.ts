@@ -1,18 +1,5 @@
 import { IsString, IsOptional, IsEnum } from 'class-validator';
-
-export enum ConversationCategory {
-  CLINICAL = 'clinical',
-  ADMINISTRATIVE = 'administrative',
-  URGENT = 'urgent',
-  GENERAL = 'general',
-}
-
-export enum ConversationPriority {
-  LOW = 'low',
-  NORMAL = 'normal',
-  HIGH = 'high',
-  URGENT = 'urgent',
-}
+import { ConversationCategory, ConversationPriority } from './shared-enums';
 
 export class CreateConversationDto {
   @IsOptional()
