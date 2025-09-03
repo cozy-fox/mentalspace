@@ -10,7 +10,11 @@ sudo yum update -y
 
 # Install required packages
 echo "📦 Installing required packages..."
-sudo yum install -y git docker docker-compose
+sudo yum install -y git
+
+# Install Docker
+echo "🐳 Installing Docker..."
+sudo yum install -y docker
 
 # Start and enable Docker
 echo "🐳 Starting Docker service..."
@@ -21,12 +25,17 @@ sudo systemctl enable docker
 echo "👤 Adding ec2-user to docker group..."
 sudo usermod -a -G docker ec2-user
 
+# Install Docker Compose
+echo "📦 Installing Docker Compose..."
+sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+sudo chmod +x /usr/local/bin/docker-compose
+
 # Create project directory
 echo "📁 Creating project directory..."
 mkdir -p /home/ec2-user/mentalspace-ehr
 cd /home/ec2-user/mentalspace-ehr
 
-# Clone repository (replace YOUR_USERNAME with your GitHub username)
+# Clone repository
 echo "📥 Cloning repository..."
 git clone https://github.com/Yi-Jacob/mentalspace-ehr.git .
 
