@@ -13,8 +13,8 @@ WORKDIR /app/apps/frontend
 # Install frontend dependencies
 RUN npm ci
 
-# Build the application
-RUN npm run build
+# Check if build works
+RUN npm run build || (echo "Build failed, checking logs..." && cat npm-debug.log* 2>/dev/null || true && exit 1)
 
 # Production stage with nginx
 FROM nginx:alpine AS production
