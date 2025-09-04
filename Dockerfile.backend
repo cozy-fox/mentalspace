@@ -8,11 +8,14 @@ WORKDIR /app
 COPY package*.json ./
 COPY apps/backend/package*.json ./apps/backend/
 
-# Install dependencies
-RUN npm ci --only=production
+# Install ALL dependencies (including dev dependencies for build)
+RUN npm ci
 
 # Copy source code
 COPY . .
+
+# Generate Prisma client
+RUN npm run prisma:generate
 
 # Build the application
 RUN npm run build:backend
