@@ -17,6 +17,9 @@ COPY . .
 # Navigate to frontend directory and build
 WORKDIR /app/apps/frontend
 
+# Install frontend dependencies specifically
+RUN npm ci
+
 # Build the application
 RUN npm run build
 
