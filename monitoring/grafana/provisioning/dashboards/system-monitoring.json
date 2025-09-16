@@ -396,7 +396,7 @@
   "timepicker": {},
   "timezone": "",
   "title": "System Monitoring Dashboard",
-  "uid": "system-monitoring",
+  "uid": "system-monitoring-dashboard",
   "version": 1,
   "weekStart": ""
 }
