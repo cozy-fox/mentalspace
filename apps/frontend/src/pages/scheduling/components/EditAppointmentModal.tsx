@@ -7,7 +7,7 @@ import { useConflictDetection } from './hooks/useConflictDetection';
 import EditRecurringRuleModal from './edit-appointment-modal/EditRecurringRuleModal';
 import { AppointmentTypeValue, AppointmentStatusValue, getAppointmentTypeOptions, getAppointmentStatusOptions } from '@/types/scheduleType';
 import { Button } from '@/components/basic/button';
-import { Calendar, Settings, User, Clock, MapPin, FileText, Save, X, Video } from 'lucide-react';
+import { Calendar, Settings, User, Save, Video, Edit, X } from 'lucide-react';
 import { Input } from '@/components/basic/input';
 import { Label } from '@/components/basic/label';
 import { DateInput } from '@/components/basic/date-input';
@@ -60,7 +60,7 @@ interface Appointment {
   last_name?: string;
 }
 
-interface EditAppointmentModalProps {
+interface AppointmentDetailModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   appointment: Appointment | null;
@@ -82,11 +82,12 @@ interface FormData {
   isTelehealth: boolean;
 }
 
-const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
+const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
   open,
   onOpenChange,
   appointment
 }) => {
+  const [isEditMode, setIsEditMode] = useState(false);
   const [formData, setFormData] = useState<FormData>({
     title: '',
     appointment_type: '',
@@ -238,6 +239,61 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
     setRecurringRuleData(recurringData);
   };
 
+  const handleCancelEdit = () => {
+    setIsEditMode(false);
+    // Reset form data to original appointment data
+    if (appointment) {
+      const startTime = appointment.startTime || appointment.start_time;
+      const duration = appointment.duration || 60;
+      
+      if (startTime) {
+        const startDate = new Date(startTime);
+        
+        setFormData({
+          title: appointment.title || '',
+          appointment_type: appointment.appointmentType || appointment.appointment_type || '',
+          status: appointment.status || 'Scheduled',
+          location: appointment.location || '',
+          room_number: appointment.roomNumber || appointment.room_number || '',
+          date: format(startDate, 'yyyy-MM-dd'),
+          start_time: format(startDate, 'HH:mm'),
+          duration: duration,
+          client_id: appointment.clientId || appointment.client_id || '',
+          description: appointment.title || '',
+          cptCode: appointment.cptCode || '',
+          noteId: appointment.noteId || '',
+          isTelehealth: appointment.isTelehealth || false
+        });
+      }
+    }
+  };
+
+  // Helper function to render display value or input based on mode
+  const renderField = (
+    label: string,
+    value: string,
+    inputComponent: React.ReactNode,
+    defaultValue: string = ''
+  ) => {
+    if (isEditMode) {
+      return (
+        <div>
+          <Label>{label}</Label>
+          {inputComponent}
+        </div>
+      );
+    }
+    
+    return (
+      <div className="space-y-1">
+        <Label className="text-sm font-medium text-gray-500">{label}</Label>
+        <div className="text-base font-semibold text-gray-900">
+          {value || defaultValue || 'Not specified'}
+        </div>
+      </div>
+    );
+  };
+
   const clientName = appointment?.clients 
     ? `${appointment.clients.firstName} ${appointment.clients.lastName}`
     : appointment?.first_name && appointment?.last_name
@@ -245,6 +301,10 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
     : 'Unknown Client';
 
   const isRecurringAppointment = appointment?.recurringRuleId && appointment?.recurringRule;
+  
+  // Check if appointment is in a state that should not be editable
+  const isCompletedOrCancelled = appointment?.status === 'COMPLETED' || appointment?.status === 'CANCELLED';
+  const canEdit = !isCompletedOrCancelled;
 
   return (
     <>
@@ -257,9 +317,39 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
                 <Calendar className="h-5 w-5 text-blue-600" />
               </div>
               <div>
-                <h2 className="text-xl font-semibold text-gray-900">Edit Appointment</h2>
-                <p className="text-sm text-gray-600">Update appointment details and settings</p>
+                <h2 className="text-xl font-semibold text-gray-900">
+                  {isEditMode ? 'Edit Appointment' : 'Appointment Details'}
+                </h2>
+                <p className="text-sm text-gray-600">
+                  {isEditMode ? 'Update appointment details and settings' : 'View appointment information'}
+                </p>
               </div>
+            </div>
+            <div className="flex items-center space-x-2">
+              {isEditMode ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleCancelEdit}
+                  className="flex items-center space-x-2"
+                >
+                  <X className="h-4 w-4" />
+                  <span>Cancel Edit</span>
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsEditMode(true)}
+                  disabled={!canEdit}
+                  className="flex items-center space-x-2"
+                >
+                  <Edit className="h-4 w-4" />
+                  <span>Edit</span>
+                </Button>
+              )}
             </div>
           </div>
 
@@ -281,16 +371,19 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
                     <Calendar className="h-5 w-5 text-purple-600" />
                     <h4 className="font-semibold text-purple-800">Recurring Appointment</h4>
                   </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowEditRecurringModal(true)}
-                    className="flex items-center space-x-2 border-purple-300 text-purple-700 hover:bg-purple-50"
-                  >
-                    <Settings className="h-4 w-4" />
-                    <span>Edit Recurring Rule</span>
-                  </Button>
+                  {isEditMode && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowEditRecurringModal(true)}
+                      className="flex items-center space-x-2 border-purple-300 text-purple-700 hover:bg-purple-50"
+                      disabled={!canEdit}
+                    >
+                      <Settings className="h-4 w-4" />
+                      <span>Edit Recurring Rule</span>
+                    </Button>
+                  )}
                 </div>
                 
                 {appointment.recurringRule && (
@@ -342,18 +435,20 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
                 </div>
                 
                 <div className="space-y-4">
-                  <div>
-                    <Label htmlFor="title">Title</Label>
+                  {renderField(
+                    'Title',
+                    formData.title || appointment?.title || '',
                     <Input
                       id="title"
                       value={formData.title}
                       onChange={(e) => handleFormDataChange('title', e.target.value)}
                       placeholder="Enter appointment title"
                     />
-                  </div>
+                  )}
 
-                  <div>
-                    <Label htmlFor="appointment_type">Appointment Type</Label>
+                  {renderField(
+                    'Appointment Type',
+                    appointmentTypeOptions.find(opt => opt.value === formData.appointment_type)?.label || '',
                     <Select
                       value={formData.appointment_type}
                       onValueChange={(value) => handleFormDataChange('appointment_type', value)}
@@ -369,20 +464,22 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
+                  )}
 
-                  <div>
-                    <Label htmlFor="cptCode">CPT Code</Label>
+                  {renderField(
+                    'CPT Code',
+                    formData.cptCode || appointment?.cptCode || '',
                     <Input
                       id="cptCode"
                       value={formData.cptCode}
                       onChange={(e) => handleFormDataChange('cptCode', e.target.value)}
                       placeholder="Enter CPT code"
                     />
-                  </div>
+                  )}
 
-                  <div>
-                    <Label htmlFor="status">Status</Label>
+                  {renderField(
+                    'Status',
+                    appointmentStatusOptions.find(opt => opt.value === formData.status)?.label || '',
                     <Select
                       value={formData.status}
                       onValueChange={(value) => handleFormDataChange('status', value)}
@@ -398,10 +495,11 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
+                  )}
 
-                  <div>
-                    <Label htmlFor="description">Description</Label>
+                  {renderField(
+                    'Description',
+                    formData.description || appointment?.title || '',
                     <Textarea
                       id="description"
                       value={formData.description}
@@ -409,7 +507,7 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
                       placeholder="Enter appointment description"
                       rows={3}
                     />
-                  </div>
+                  )}
                 </div>
               </div>
 
@@ -421,7 +519,9 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
                 </div>
                 
                 <div className="space-y-4">
-                  <div>
+                  {renderField(
+                    'Date',
+                    formData.date ? format(new Date(formData.date), 'MMM d, yyyy') : '',
                     <DateInput
                       id="date"
                       label="Date"
@@ -429,20 +529,22 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
                       onChange={(value) => handleFormDataChange('date', value)}
                       required
                     />
-                  </div>
+                  )}
 
-                  <div>
-                    <Label htmlFor="start_time">Start Time</Label>
+                  {renderField(
+                    'Start Time',
+                    formData.start_time ? format(new Date(`2000-01-01T${formData.start_time}`), 'h:mm a') : '',
                     <Input
                       id="start_time"
                       type="time"
                       value={formData.start_time}
                       onChange={(e) => handleFormDataChange('start_time', e.target.value)}
                     />
-                  </div>
+                  )}
 
-                  <div>
-                    <Label htmlFor="duration">Duration (minutes)</Label>
+                  {renderField(
+                    'Duration',
+                    formData.duration === 60 ? '1 hour' : `${formData.duration} minutes`,
                     <Select
                       value={formData.duration.toString()}
                       onValueChange={(value) => handleFormDataChange('duration', parseInt(value))}
@@ -459,15 +561,18 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
                         <SelectItem value="120">2 hours</SelectItem>
                       </SelectContent>
                     </Select>
-                  </div>
+                  )}
 
-                  <div className="pt-2">
-                    <p className="text-sm text-gray-600">
-                      <strong>End Time:</strong> {formData.date && formData.start_time ? 
-                        format(new Date(`${formData.date}T${formData.start_time}`).getTime() + formData.duration * 60000, 'h:mm a') 
-                        : 'Not set'}
-                    </p>
-                  </div>
+                  {!isEditMode && (
+                    <div className="space-y-1">
+                      <Label className="text-sm font-medium text-gray-500">End Time</Label>
+                      <div className="text-base font-semibold text-gray-900">
+                        {formData.date && formData.start_time ? 
+                          format(new Date(`${formData.date}T${formData.start_time}`).getTime() + formData.duration * 60000, 'h:mm a') 
+                          : 'Not set'}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -479,82 +584,107 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
                 </div>
                 
                 <div className="space-y-4">
-                  <div>
-                    <Label htmlFor="location">Location</Label>
+                  {renderField(
+                    'Location',
+                    formData.location || appointment?.location || '',
                     <Input
                       id="location"
                       value={formData.location}
                       onChange={(e) => handleFormDataChange('location', e.target.value)}
                       placeholder="Enter location (e.g., Main Office, Virtual)"
                     />
-                  </div>
+                  )}
 
-                  <div>
-                    <Label htmlFor="room_number">Room Number</Label>
+                  {renderField(
+                    'Room Number',
+                    formData.room_number || appointment?.roomNumber || appointment?.room_number || '',
                     <Input
                       id="room_number"
                       value={formData.room_number}
                       onChange={(e) => handleFormDataChange('room_number', e.target.value)}
                       placeholder="Enter room number"
                     />
-                  </div>
+                  )}
 
                   {/* Note Selection */}
-                  <NoteSelectionSection
-                    clientId={formData.client_id}
-                    value={formData.noteId}
-                    onChange={(value) => handleFormDataChange('noteId', value)}
-                  />
+                  {isEditMode ? (
+                    <NoteSelectionSection
+                      clientId={formData.client_id}
+                      value={formData.noteId}
+                      onChange={(value) => handleFormDataChange('noteId', value)}
+                    />
+                  ) : (
+                    <div className="space-y-1">
+                      <Label className="text-sm font-medium text-gray-500">Associated Note</Label>
+                      <div className="text-base font-semibold text-gray-900">
+                        {appointment?.note?.title || 'No note attached'}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Telehealth */}
-                  <div className="space-y-2">
-                    <Label className="flex items-center space-x-2 text-gray-700 font-medium">
-                      <Video className="h-4 w-4 text-blue-500" />
-                      <span>Appointment Type</span>
-                    </Label>
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        id="isTelehealth"
-                        checked={formData.isTelehealth}
-                        onCheckedChange={(checked) => handleFormDataChange('isTelehealth', checked as boolean)}
-                      />
-                      <Label htmlFor="isTelehealth" className="text-sm text-gray-600">
-                        This is a telehealth appointment
+                  {isEditMode ? (
+                    <div className="space-y-2">
+                      <Label className="flex items-center space-x-2 text-gray-700 font-medium">
+                        <Video className="h-4 w-4 text-blue-500" />
+                        <span>Telehealth Appointment</span>
                       </Label>
+                      <div className="flex items-center space-x-2">
+                        <Checkbox
+                          id="isTelehealth"
+                          checked={formData.isTelehealth}
+                          onCheckedChange={(checked) => handleFormDataChange('isTelehealth', checked as boolean)}
+                        />
+                        <Label htmlFor="isTelehealth" className="text-sm text-gray-600">
+                          This is a telehealth appointment
+                        </Label>
+                      </div>
                     </div>
-                  </div>
+                  ) : (
+                    <div className="space-y-1">
+                      <Label className="text-sm font-medium text-gray-500 flex items-center space-x-2">
+                        <Video className="h-4 w-4 text-blue-500" />
+                        <span>Appointment Type</span>
+                      </Label>
+                      <div className="text-base font-semibold text-gray-900">
+                        {formData.isTelehealth || appointment?.isTelehealth ? 'Telehealth Appointment' : 'In-Person Appointment'}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
 
             {/* Action Buttons */}
-            <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                onClick={handleSave}
-                disabled={updateAppointment.isPending}
-                className="bg-blue-600 hover:bg-blue-700"
-              >
-                {updateAppointment.isPending ? (
-                  <div className="flex items-center space-x-2">
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>Saving...</span>
-                  </div>
-                ) : (
-                  <div className="flex items-center space-x-2">
-                    <Save className="h-4 w-4" />
-                    <span>Save Changes</span>
-                  </div>
-                )}
-              </Button>
-            </div>
+            {isEditMode && (
+              <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => onOpenChange(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={updateAppointment.isPending}
+                  className="bg-blue-600 hover:bg-blue-700"
+                >
+                  {updateAppointment.isPending ? (
+                    <div className="flex items-center space-x-2">
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <span>Saving...</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center space-x-2">
+                      <Save className="h-4 w-4" />
+                      <span>Save Changes</span>
+                    </div>
+                  )}
+                </Button>
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>
@@ -573,4 +703,4 @@ const EditAppointmentModal: React.FC<EditAppointmentModalProps> = ({
   );
 };
 
-export default EditAppointmentModal;
+export default AppointmentDetailModal;
